@@ -71,7 +71,7 @@ runs:
         patterns=()
         while IFS= read -r p; do [ -n "$p" ] && patterns+=("$p"); done <<< "$FH_JUNIT"
         if ! node "$FH_CLI" ingest "${patterns[@]}" --keep "$FH_KEEP"; then
-          echo "::warning::flakehunt found no JUnit results to ingest. Did the test step write them? Use 'if: \${{ !cancelled() }}' so this step runs after failing tests."
+          echo "::warning::flakehunt found no JUnit results to ingest. Did the test step write them? Add an if: condition with !cancelled() so this step runs after failing tests."
         fi
         args=(report --min-runs "$FH_MIN_RUNS" --fail-on "$FH_FAIL_ON" --json "$RUNNER_TEMP/flakehunt.json")
         [ "$FH_SUMMARY" = "true" ] && args+=(--markdown "$GITHUB_STEP_SUMMARY")
