@@ -1,0 +1,100 @@
+name: "flakehunt"
+description: "Find flaky tests from your JUnit reports. Keeps pass/fail history between runs, posts a bestiary to the job summary and can keep a tracking issue up to date."
+author: "Bishesh Joshi"
+branding:
+  icon: "crosshair"
+  color: "orange"
+
+inputs:
+  junit:
+    description: "JUnit XML files, folders or globs, one per line (e.g. reports/**/*.xml)"
+    required: true
+  history-key:
+    description: "Cache key prefix for the history. Change it to keep separate histories (e.g. per test suite)."
+    default: "flakehunt"
+  summary:
+    description: "Write the report to the job summary"
+    default: "true"
+  fail-on:
+    description: "Fail the step on 'any' flaky test, only 'new' ones, or 'none'"
+    default: "none"
+  issue:
+    description: "Keep one 'Flaky test bestiary' issue up to date (needs issues: write)"
+    default: "false"
+  min-runs:
+    description: "Ignore tests seen in fewer runs than this"
+    default: "2"
+  keep:
+    description: "How many runs of history to keep"
+    default: "300"
+  badge:
+    description: "Path to write an SVG badge to. Empty to skip."
+    default: ""
+  token:
+    description: "Token for the tracking issue"
+    default: ${{ github.token }}
+
+outputs:
+  flaky:
+    description: "Number of flaky (and suspected flaky) tests"
+    value: ${{ steps.hunt.outputs.flaky }}
+  new:
+    description: "Number of flaky tests that weren't flaky in the previous report"
+    value: ${{ steps.hunt.outputs.new }}
+  wasted-runs:
+    description: "Runs in history that failed because of flaky tests"
+    value: ${{ steps.hunt.outputs.wasted }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/cache/restore@v4
+      with:
+        path: .flakehunt/history.json
+        key: ${{ inputs.history-key }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+        restore-keys: |
+          ${{ inputs.history-key }}-
+
+    - id: hunt
+      shell: bash
+      env:
+        FH_CLI: ${{ github.action_path }}/dist/cli.js
+        FH_JUNIT: ${{ inputs.junit }}
+        FH_SUMMARY: ${{ inputs.summary }}
+        FH_FAIL_ON: ${{ inputs.fail-on }}
+        FH_ISSUE: ${{ inputs.issue }}
+        FH_MIN_RUNS: ${{ inputs.min-runs }}
+        FH_KEEP: ${{ inputs.keep }}
+        FH_BADGE: ${{ inputs.badge }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        patterns=()
+        while IFS= read -r p; do [ -n "$p" ] && patterns+=("$p"); done <<< "$FH_JUNIT"
+        if ! node "$FH_CLI" ingest "${patterns[@]}" --keep "$FH_KEEP"; then
+          echo "::warning::flakehunt found no JUnit results to ingest. Did the test step write them? Use 'if: \${{ !cancelled() }}' so this step runs after failing tests."
+        fi
+        args=(report --min-runs "$FH_MIN_RUNS" --fail-on "$FH_FAIL_ON" --json "$RUNNER_TEMP/flakehunt.json")
+        [ "$FH_SUMMARY" = "true" ] && args+=(--markdown "$GITHUB_STEP_SUMMARY")
+        [ "$FH_ISSUE" = "true" ] && args+=(--github-issue)
+        [ -n "$FH_BADGE" ] && args+=(--badge "$FH_BADGE")
+        status=0
+        FORCE_COLOR=1 node "$FH_CLI" "${args[@]}" || status=$?
+        node -e '
+          const r = require(process.argv[1]);
+          const all = [...r.flaky, ...r.suspects];
+          require("fs").appendFileSync(process.env.GITHUB_OUTPUT,
+            `flaky=${all.length}\nnew=${all.filter(f => f.isNew).length}\nwasted=${r.wastedRuns}\n`);
+        ' "$RUNNER_TEMP/flakehunt.json" || true
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+
+    - if: ${{ always() }}
+      uses: actions/cache/save@v4
+      with:
+        path: .flakehunt/history.json
+        key: ${{ inputs.history-key }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+
+    - if: ${{ steps.hunt.outputs.status != '0' }}
+      shell: bash
+      run: |
+        echo "::error::flakehunt found flaky tests (fail-on: ${{ inputs.fail-on }}). See the job summary."
+        exit 1

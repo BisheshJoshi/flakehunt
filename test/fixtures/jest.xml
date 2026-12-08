@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="3" failures="1" errors="0" time="1.2">
+  <testsuite name="Cart" errors="0" failures="1" skipped="1" timestamp="2026-12-01T10:00:00" time="1.1" tests="3">
+    <testcase classname="Cart adds item" name="Cart adds item" time="0.004">
+    </testcase>
+    <testcase classname="Cart applies coupon" name="Cart applies coupon" time="0.9">
+      <failure>Error: thrown: &quot;Exceeded timeout of 5000 ms for a test.
+    at Object.&lt;anonymous&gt; (src/cart.test.ts:12:3)</failure>
+    </testcase>
+    <testcase classname="Cart legacy" name="Cart legacy" time="0">
+      <skipped/>
+    </testcase>
+  </testsuite>
+</testsuites>

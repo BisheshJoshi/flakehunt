@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="2" failures="1" errors="0" time="0.5">
+    <testsuite name="src/api.test.ts" timestamp="2026-12-01T10:00:00.000Z" hostname="ci" tests="2" failures="1" errors="0" skipped="0" time="0.4">
+        <testcase classname="src/api.test.ts" name="api &gt; fetches user" time="0.2">
+            <failure message="fetch failed" type="TypeError">
+TypeError: fetch failed
+ ❯ src/api.test.ts:8:5
+ caused by: Error: connect ECONNREFUSED 127.0.0.1:4000
+            </failure>
+        </testcase>
+        <testcase classname="src/api.test.ts" name="api &gt; parses json" time="0.01">
+        </testcase>
+    </testsuite>
+</testsuites>

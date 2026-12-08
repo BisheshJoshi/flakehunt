@@ -1,0 +1,6 @@
+<testsuites>
+  <testsuite name="e2e/login.spec.ts">
+    <testcase name="logs in" classname="e2e/login.spec.ts"><failure message="locator.click: Timeout 5000ms exceeded."/></testcase>
+    <testcase name="logs in" classname="e2e/login.spec.ts"/>
+  </testsuite>
+</testsuites>

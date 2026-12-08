@@ -1,0 +1,49 @@
+{
+  "name": "flakehunt",
+  "version": "0.1.0",
+  "description": "Hunt down flaky tests. Reads JUnit XML from any test runner, tracks pass/fail history, and ranks the tests that randomly fail, with likely causes. CLI + GitHub Action.",
+  "type": "module",
+  "bin": {
+    "flakehunt": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "demo:test": "node --test --test-reporter=junit --test-reporter-destination=examples/demo/junit.xml examples/demo/cart.test.mjs",
+    "demo": "node dist/cli.js hunt -n 15 --history examples/demo/.flakehunt/history.json --junit examples/demo/junit.xml -- npm run -s demo:test"
+  },
+  "keywords": [
+    "flaky-tests",
+    "flaky",
+    "testing",
+    "junit",
+    "ci",
+    "github-action",
+    "jest",
+    "vitest",
+    "pytest",
+    "test-reliability",
+    "cli"
+  ],
+  "license": "MIT",
+  "author": "Bishesh Joshi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BisheshJoshi/flakehunt.git"
+  },
+  "homepage": "https://github.com/BisheshJoshi/flakehunt#readme",
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}

@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+      - name: dist is up to date
+        run: git diff --exit-code -- dist
+
+  dogfood:
+    # Runs the demo suite (which has real flakes) and feeds it to the action.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run demo:test
+        continue-on-error: true
+      - uses: ./
+        if: ${{ !cancelled() }}
+        with:
+          junit: examples/demo/junit.xml
+          history-key: flakehunt-demo
