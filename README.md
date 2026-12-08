@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: npx vitest run --reporter=junit --outputFile=reports/junit.xml
 
-      - uses: BisheshJoshi/flakehunt@v0
+      - uses: BisheshJoshi/flakehunt@main
         if: ${{ !cancelled() }} # run even when tests fail, that's the point
         with:
           junit: reports/**/*.xml
